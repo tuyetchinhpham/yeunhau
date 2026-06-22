@@ -11,7 +11,7 @@ export async function DELETE(req, { params }) {
   try {
     const { id } = await params;
     const stmt = db.prepare('DELETE FROM punishments WHERE id = ?');
-    stmt.run(id);
+    await stmt.run(id);
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -13,13 +13,13 @@ export async function POST(req) {
     const recipient = user.partnerKey;
 
     // Create a special message in the message list to show in history
-    const stmt = db.prepare('INSERT INTO messages (sender, recipient, content) VALUES (?, ?, ?)');
-    stmt.run(user.key, recipient, '🔔 Đã gửi một Lời Nhớ Thương! 🥰');
+    await db.prepare('INSERT INTO messages (sender, recipient, content) VALUES (?, ?, ?)')
+      .run(user.key, recipient, '🔔 Đã gửi một Lời Nhớ Thương! 🥰');
 
     // Queue Telegram notification
     if (user.partnerTelegramChatId) {
       const tgBody = `🔔 <b>Ting ting!</b>\n\nBé iu ơi, <b>${user.name}</b> đang rất nhớ bạn đó! Mau mau vào nựng người ta đi nha! 🥰💖`;
-      enqueueNotification({
+      await enqueueNotification({
         type: 'TELEGRAM',
         recipient: user.partnerTelegramChatId,
         body: tgBody,
@@ -31,7 +31,7 @@ export async function POST(req) {
       const emailBody = `
         <div style="font-family: sans-serif; padding: 25px; border: 2px dashed #ff69b4; border-radius: 15px; background-color: #fff0f5; text-align: center; max-width: 450px; margin: 0 auto;">
           <span style="font-size: 50px;">🔔</span>
-          <h2 style="color: #ff1493; margin-top: 10px;">Bạn nhận được Lời Nhớ!</h2>
+          <h2 style="color: #ff69b4; margin-top: 10px;">Bạn nhận được Lời Nhớ!</h2>
           <p style="font-size: 16px; color: #555; line-height: 1.5;">
             Bé ơi, <strong>${user.name}</strong> đang nhớ bạn nhiều lắm và đã rung chuông nhắc nhở nè! 🥰
           </p>
@@ -40,7 +40,7 @@ export async function POST(req) {
           </div>
         </div>
       `;
-      enqueueNotification({
+      await enqueueNotification({
         type: 'EMAIL',
         recipient: user.partnerEmail,
         subject: `Bạn có một Lời Nhớ Thương từ ${user.name}! 🔔`,

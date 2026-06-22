@@ -12,13 +12,12 @@ export async function DELETE(req, { params }) {
     const { id } = await params;
     
     // Check if trying to delete the primary anniversary
-    const anniv = db.prepare('SELECT title FROM anniversaries WHERE id = ?').get(id);
+    const anniv = await db.prepare('SELECT title FROM anniversaries WHERE id = ?').get(id);
     if (anniv && anniv.title === 'Ngày chúng mình chính thức bên nhau') {
       return NextResponse.json({ error: 'Không thể xóa ngày kỷ niệm chính thức của hai bạn! 🥺' }, { status: 400 });
     }
 
-    const stmt = db.prepare('DELETE FROM anniversaries WHERE id = ?');
-    stmt.run(id);
+    await db.prepare('DELETE FROM anniversaries WHERE id = ?').run(id);
 
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -41,8 +40,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Thiếu thông tin ngày kỷ niệm' }, { status: 400 });
     }
 
-    const stmt = db.prepare('UPDATE anniversaries SET title = ?, date = ?, icon = ? WHERE id = ?');
-    stmt.run(title, date, icon || '💖', id);
+    await db.prepare('UPDATE anniversaries SET title = ?, date = ?, icon = ? WHERE id = ?').run(title, date, icon || '💖', id);
 
     return NextResponse.json({ success: true });
   } catch (error) {

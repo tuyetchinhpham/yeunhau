@@ -10,7 +10,7 @@ export async function GET(req) {
   }
 
   try {
-    const rows = db.prepare('SELECT * FROM reward_punishment').all();
+    const rows = await db.prepare('SELECT * FROM reward_punishment').all();
     const state = {};
     rows.forEach(row => {
       state[row.key] = row.value;
@@ -50,7 +50,7 @@ export async function POST(req) {
     const keyClickUser2 = `${type}_clicks_user2`;
 
     // 1. Fetch current levels & click counts
-    const rows = db.prepare('SELECT * FROM reward_punishment').all();
+    const rows = await db.prepare('SELECT * FROM reward_punishment').all();
     const state = {};
     rows.forEach(row => {
       state[row.key] = row.value;
@@ -93,12 +93,12 @@ export async function POST(req) {
 
       // Select random reward / punishment
       if (type === 'heart') {
-        const rewardRow = db.prepare('SELECT content FROM rewards ORDER BY RANDOM() LIMIT 1').get();
+        const rewardRow = await db.prepare('SELECT content FROM rewards ORDER BY RANDOM() LIMIT 1').get();
         selectedItem = rewardRow?.content || 'Một cái ôm thật ấm áp 🫂';
         
         // Log in messages
         const logMsg = `🎉 Tích đầy Trái Tim Yêu Thương! Người nhận quà ngẫu nhiên là ${recipientName}. Quà tặng: "${selectedItem}" 🎁`;
-        db.prepare("INSERT INTO messages (sender, recipient, content) VALUES ('system', 'all', ?)")
+        await db.prepare("INSERT INTO messages (sender, recipient, content) VALUES ('system', 'all', ?)")
           .run(logMsg);
 
         // Queue notifications
@@ -117,26 +117,26 @@ export async function POST(req) {
         `;
 
         if (process.env.USER1_TELEGRAM_CHAT_ID) {
-          db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER1_TELEGRAM_CHAT_ID, tgBody);
+          await db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER1_TELEGRAM_CHAT_ID, tgBody);
         }
         if (process.env.USER1_EMAIL) {
-          db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER1_EMAIL, 'Chúc mừng! Nhận quà tặng tình yêu 💖', emailBody);
+          await db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER1_EMAIL, 'Chúc mừng! Nhận quà tặng tình yêu 💖', emailBody);
         }
 
         if (process.env.USER2_TELEGRAM_CHAT_ID) {
-          db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER2_TELEGRAM_CHAT_ID, tgBody);
+          await db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER2_TELEGRAM_CHAT_ID, tgBody);
         }
         if (process.env.USER2_EMAIL) {
-          db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER2_EMAIL, 'Chúc mừng! Nhận quà tặng tình yêu 💖', emailBody);
+          await db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER2_EMAIL, 'Chúc mừng! Nhận quà tặng tình yêu 💖', emailBody);
         }
 
       } else {
-        const punishmentRow = db.prepare('SELECT content FROM punishments ORDER BY RANDOM() LIMIT 1').get();
+        const punishmentRow = await db.prepare('SELECT content FROM punishments ORDER BY RANDOM() LIMIT 1').get();
         selectedItem = punishmentRow?.content || 'Nấu cơm và rửa bát hôm nay 🍳';
 
         // Log in messages
         const logMsg = `💣 BÙM! Quả bom cảnh cáo đã nổ tung! Người nhận hình phạt ngẫu nhiên là ${recipientName}. Hình phạt: "${selectedItem}" 💀`;
-        db.prepare("INSERT INTO messages (sender, recipient, content) VALUES ('system', 'all', ?)")
+        await db.prepare("INSERT INTO messages (sender, recipient, content) VALUES ('system', 'all', ?)")
           .run(logMsg);
 
         // Queue notifications
@@ -155,17 +155,17 @@ export async function POST(req) {
         `;
 
         if (process.env.USER1_TELEGRAM_CHAT_ID) {
-          db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER1_TELEGRAM_CHAT_ID, tgBody);
+          await db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER1_TELEGRAM_CHAT_ID, tgBody);
         }
         if (process.env.USER1_EMAIL) {
-          db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER1_EMAIL, 'Bùm! Cảnh cáo phạt bom 💀', emailBody);
+          await db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER1_EMAIL, 'Bùm! Cảnh cáo phạt bom 💀', emailBody);
         }
 
         if (process.env.USER2_TELEGRAM_CHAT_ID) {
-          db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER2_TELEGRAM_CHAT_ID, tgBody);
+          await db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER2_TELEGRAM_CHAT_ID, tgBody);
         }
         if (process.env.USER2_EMAIL) {
-          db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER2_EMAIL, 'Bùm! Cảnh cáo phạt bom 💀', emailBody);
+          await db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER2_EMAIL, 'Bùm! Cảnh cáo phạt bom 💀', emailBody);
         }
       }
 
@@ -178,10 +178,10 @@ export async function POST(req) {
     }
 
     // 3. Save all changes back to database
-    db.prepare('UPDATE reward_punishment SET value = ? WHERE key = ?').run(String(level), keyLevel);
-    db.prepare('UPDATE reward_punishment SET value = ? WHERE key = ?').run(user.name, keyClicker);
-    db.prepare('UPDATE reward_punishment SET value = ? WHERE key = ?').run(String(clicksUser1), keyClickUser1);
-    db.prepare('UPDATE reward_punishment SET value = ? WHERE key = ?').run(String(clicksUser2), keyClickUser2);
+    await db.prepare('UPDATE reward_punishment SET value = ? WHERE key = ?').run(String(level), keyLevel);
+    await db.prepare('UPDATE reward_punishment SET value = ? WHERE key = ?').run(user.name, keyClicker);
+    await db.prepare('UPDATE reward_punishment SET value = ? WHERE key = ?').run(String(clicksUser1), keyClickUser1);
+    await db.prepare('UPDATE reward_punishment SET value = ? WHERE key = ?').run(String(clicksUser2), keyClickUser2);
 
     return NextResponse.json({
       success: true,

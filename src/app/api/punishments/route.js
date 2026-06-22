@@ -9,7 +9,7 @@ export async function GET(req) {
   }
 
   try {
-    const punishments = db.prepare('SELECT * FROM punishments ORDER BY created_at DESC').all();
+    const punishments = await db.prepare('SELECT * FROM punishments ORDER BY created_at DESC').all();
     return NextResponse.json({ punishments });
   } catch (error) {
     console.error('Error fetching punishments:', error);
@@ -30,7 +30,7 @@ export async function POST(req) {
     }
 
     const stmt = db.prepare('INSERT INTO punishments (content) VALUES (?)');
-    const result = stmt.run(content);
+    const result = await stmt.run(content);
 
     return NextResponse.json({ success: true, id: result.lastInsertRowid });
   } catch (error) {

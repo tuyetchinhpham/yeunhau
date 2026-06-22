@@ -2,12 +2,12 @@ import db from './db';
 import nodemailer from 'nodemailer';
 
 // Helper to add a notification to the database queue
-export function enqueueNotification({ type, recipient, subject = null, body }) {
+export async function enqueueNotification({ type, recipient, subject = null, body }) {
   const stmt = db.prepare(`
     INSERT INTO notification_queue (type, recipient, subject, body, status, attempts)
     VALUES (?, ?, ?, ?, 'PENDING', 0)
   `);
-  return stmt.run(type, recipient, subject, body);
+  return await stmt.run(type, recipient, subject, body);
 }
 
 // Background processor for the queue
@@ -21,12 +21,12 @@ export async function processQueue() {
     // 0. Perform Daily Anniversary Check (Notify 1 day before)
     try {
       const todayStr = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD
-      const lastCheckRow = db.prepare('SELECT value FROM reward_punishment WHERE key = ?').get('last_anniversary_check');
+      const lastCheckRow = await db.prepare('SELECT value FROM reward_punishment WHERE key = ?').get('last_anniversary_check');
       const lastCheck = lastCheckRow?.value || '';
 
       if (lastCheck !== todayStr) {
         // Update database immediately to lock this day
-        db.prepare("UPDATE reward_punishment SET value = ? WHERE key = ?").run(todayStr, 'last_anniversary_check');
+        await db.prepare("UPDATE reward_punishment SET value = ? WHERE key = ?").run(todayStr, 'last_anniversary_check');
 
         // Calculate tomorrow's date
         const tomorrow = new Date();
@@ -36,7 +36,7 @@ export async function processQueue() {
         const tomorrowMMDD = `${tomorrowMonth}-${tomorrowDay}`; // MM-DD
 
         // Scan all anniversaries
-        const anniversaries = db.prepare('SELECT * FROM anniversaries').all();
+        const anniversaries = await db.prepare('SELECT * FROM anniversaries').all();
         const currentYear = tomorrow.getFullYear();
 
         for (const anniv of anniversaries) {
@@ -47,7 +47,7 @@ export async function processQueue() {
 
           if (annivMMDD === tomorrowMMDD) {
             // Check log
-            const logExists = db.prepare('SELECT 1 FROM anniversary_reminders_log WHERE anniversary_id = ? AND year = ?').get(anniv.id, currentYear);
+            const logExists = await db.prepare('SELECT 1 FROM anniversary_reminders_log WHERE anniversary_id = ? AND year = ?').get(anniv.id, currentYear);
             if (!logExists) {
               // Message content
               const tgBody = `🔔 <b>Nhắc nhở ngày kỷ niệm!</b>\n\nNgày mai (${tomorrowDay}/${tomorrowMonth}) là ngày lễ đặc biệt: <b>${anniv.icon} ${anniv.title}</b> đó nha! Hãy chuẩn bị quà hoặc lời chúc thật ngọt ngào cho đối phương nhé! 💖`;
@@ -66,22 +66,22 @@ export async function processQueue() {
 
               // Queue for User 1
               if (process.env.USER1_TELEGRAM_CHAT_ID) {
-                db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER1_TELEGRAM_CHAT_ID, tgBody);
+                await db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER1_TELEGRAM_CHAT_ID, tgBody);
               }
               if (process.env.USER1_EMAIL) {
-                db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER1_EMAIL, `Nhắc nhở ngày kỷ niệm ngày mai: ${anniv.title}! 🔔`, emailBody);
+                await db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER1_EMAIL, `Nhắc nhở ngày kỷ niệm ngày mai: ${anniv.title}! 🔔`, emailBody);
               }
 
               // Queue for User 2
               if (process.env.USER2_TELEGRAM_CHAT_ID) {
-                db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER2_TELEGRAM_CHAT_ID, tgBody);
+                await db.prepare(`INSERT INTO notification_queue (type, recipient, body, status, attempts) VALUES ('TELEGRAM', ?, ?, 'PENDING', 0)`).run(process.env.USER2_TELEGRAM_CHAT_ID, tgBody);
               }
               if (process.env.USER2_EMAIL) {
-                db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER2_EMAIL, `Nhắc nhở ngày kỷ niệm ngày mai: ${anniv.title}! 🔔`, emailBody);
+                await db.prepare(`INSERT INTO notification_queue (type, recipient, subject, body, status, attempts) VALUES ('EMAIL', ?, ?, ?, 'PENDING', 0)`).run(process.env.USER2_EMAIL, `Nhắc nhở ngày kỷ niệm ngày mai: ${anniv.title}! 🔔`, emailBody);
               }
 
               // Log
-              db.prepare('INSERT INTO anniversary_reminders_log (anniversary_id, year) VALUES (?, ?)').run(anniv.id, currentYear);
+              await db.prepare('INSERT INTO anniversary_reminders_log (anniversary_id, year) VALUES (?, ?)').run(anniv.id, currentYear);
             }
           }
         }
@@ -91,7 +91,7 @@ export async function processQueue() {
     }
 
     // Select pending and retriable failed notifications
-    const pending = db.prepare(`
+    const pending = await db.prepare(`
       SELECT * FROM notification_queue 
       WHERE status = 'PENDING' OR (status = 'FAILED' AND attempts < 5)
       LIMIT 10
@@ -99,7 +99,7 @@ export async function processQueue() {
 
     for (const job of pending) {
       // Mark as processing
-      db.prepare(`UPDATE notification_queue SET status = 'PROCESSING', updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(job.id);
+      await db.prepare(`UPDATE notification_queue SET status = 'PROCESSING', updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(job.id);
       
       const attempts = job.attempts + 1;
       let success = false;
@@ -116,14 +116,14 @@ export async function processQueue() {
       }
 
       if (success) {
-        db.prepare(`
+        await db.prepare(`
           UPDATE notification_queue 
           SET status = 'SENT', attempts = ?, updated_at = CURRENT_TIMESTAMP 
           WHERE id = ?
         `).run(attempts, job.id);
       } else {
         const nextStatus = attempts >= 5 ? 'FAILED' : 'PENDING';
-        db.prepare(`
+        await db.prepare(`
           UPDATE notification_queue 
           SET status = ?, attempts = ?, error_message = ?, updated_at = CURRENT_TIMESTAMP 
           WHERE id = ?

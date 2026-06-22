@@ -10,7 +10,7 @@ export async function GET(req) {
   }
 
   try {
-    const messages = db.prepare(`
+    const messages = await db.prepare(`
       SELECT * FROM messages 
       WHERE sender = ? OR recipient = ? 
       ORDER BY created_at DESC
@@ -37,8 +37,7 @@ export async function POST(req) {
 
     const recipient = user.partnerKey;
 
-    const stmt = db.prepare('INSERT INTO messages (sender, recipient, content) VALUES (?, ?, ?)');
-    const result = stmt.run(user.key, recipient, content);
+    const result = await db.prepare('INSERT INTO messages (sender, recipient, content) VALUES (?, ?, ?)').run(user.key, recipient, content);
 
     // Queue email notification if requested and email exists
     if (sendEmail && user.partnerEmail) {
@@ -49,7 +48,7 @@ export async function POST(req) {
           <p style="font-size: 11px; color: #aaa; text-align: center; margin-top: 20px;">Lời nhắn được gửi tự động qua hệ thống Yêu Nhau</p>
         </div>
       `;
-      enqueueNotification({
+      await enqueueNotification({
         type: 'EMAIL',
         recipient: user.partnerEmail,
         subject: `Thư tình ngọt ngào từ ${user.name} 💌`,
@@ -60,7 +59,7 @@ export async function POST(req) {
     // Queue Telegram notification if requested and telegram chat ID exists
     if (sendTelegram && user.partnerTelegramChatId) {
       const tgBody = `💌 <b>Thư tình ngọt ngào từ ${user.name}:</b>\n\n"${content}"`;
-      enqueueNotification({
+      await enqueueNotification({
         type: 'TELEGRAM',
         recipient: user.partnerTelegramChatId,
         body: tgBody,

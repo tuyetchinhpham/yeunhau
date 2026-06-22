@@ -9,7 +9,7 @@ export async function GET(req) {
   }
 
   try {
-    const anniversaries = db.prepare('SELECT * FROM anniversaries ORDER BY date ASC').all();
+    const anniversaries = await db.prepare('SELECT * FROM anniversaries ORDER BY date ASC').all();
     return NextResponse.json({ anniversaries });
   } catch (error) {
     console.error('Error fetching anniversaries:', error);
@@ -29,8 +29,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Thiếu thông tin ngày kỷ niệm' }, { status: 400 });
     }
 
-    const stmt = db.prepare('INSERT INTO anniversaries (title, date, icon) VALUES (?, ?, ?)');
-    const result = stmt.run(title, date, icon || '💖');
+    const result = await db.prepare('INSERT INTO anniversaries (title, date, icon) VALUES (?, ?, ?)').run(title, date, icon || '💖');
 
     return NextResponse.json({ success: true, id: result.lastInsertRowid });
   } catch (error) {
