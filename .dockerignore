@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+build
+database.db
+.env
+.env.local
+.env.production
+.git
+.gitignore
+*.bak
+README.md*
+Walkthrough*
+walkthrough*
+task.md
+implementation_plan.md
